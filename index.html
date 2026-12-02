@@ -743,7 +743,7 @@
                 <div class="table-wrap">
                     <table class="mtable">
                         <thead>
-                            <tr><th>Meter</th><th>Description</th><th>Status</th><th class="num">Total Power (kW)</th><th class="num">A (kW)</th><th class="num">B (kW)</th><th class="num">C (kW)</th></tr>
+                            <tr><th>Meter</th><th>Description</th><th>Status</th><th class="num">Total Power (kW)</th><th class="num">A (kW)</th><th class="num">B (kW)</th><th class="num">C (kW)</th><th class="num" title="Energy import counter of the meter (total since installation)">Energy Import (kWh)</th><th class="num" title="Energy export counter of the meter (total since installation)">Energy Export (kWh)</th></tr>
                         </thead>
                         <tbody id="meter-tbody-gen"></tbody>
                     </table>
@@ -758,7 +758,7 @@
                 <div class="table-wrap">
                     <table class="mtable">
                         <thead>
-                            <tr><th>Meter</th><th>Description</th><th>Status</th><th class="num">Total Power (kW)</th><th class="num">A (kW)</th><th class="num">B (kW)</th><th class="num">C (kW)</th></tr>
+                            <tr><th>Meter</th><th>Description</th><th>Status</th><th class="num">Total Power (kW)</th><th class="num">A (kW)</th><th class="num">B (kW)</th><th class="num">C (kW)</th><th class="num" title="Energy import counter of the meter (total since installation)">Energy Import (kWh)</th><th class="num" title="Energy export counter of the meter (total since installation)">Energy Export (kWh)</th></tr>
                         </thead>
                         <tbody id="meter-tbody-dist"></tbody>
                     </table>
@@ -812,6 +812,7 @@
                         <div class="md-tile"><div class="md-tl">Frequency</div><div class="md-tv" id="md-hz">--</div></div>
                         <div class="md-tile"><div class="md-tl">Energy today</div><div class="md-tv" id="md-etoday">--</div><div class="md-ts" id="md-etoday-src"></div></div>
                         <div class="md-tile"><div class="md-tl">Energy import (meter counter)</div><div class="md-tv" id="md-imp">--</div></div>
+                        <div class="md-tile"><div class="md-tl">Energy export (meter counter)</div><div class="md-tv" id="md-exp">--</div></div>
                     </div>
                     <div class="md-table-wrap">
                         <table class="md-table">
@@ -1154,6 +1155,8 @@
                     <td class="num" id="ra-${s.id}">--</td>
                     <td class="num" id="rb-${s.id}">--</td>
                     <td class="num" id="rc-${s.id}">--</td>
+                    <td class="num" id="re-${s.id}">--</td>
+                    <td class="num" id="rx-${s.id}">--</td>
                 </tr>`;
             document.getElementById('meter-tbody-gen').innerHTML = GEN_SRC.map(rowHtml).join('');
             document.getElementById('meter-tbody-dist').innerHTML = DIST_SRC.map(rowHtml).join('');
@@ -2041,6 +2044,9 @@
                     el.innerText = isNum(v) ? fmt(v, 1) : '--';
                     el.classList.toggle('negative', isNum(v) && v < 0);
                 });
+                // energy import / export counters (last known value, also shown when offline)
+                document.getElementById(`re-${s.id}`).innerText = isNum(st.imp) ? fmt(st.imp, 1) : '--';
+                document.getElementById(`rx-${s.id}`).innerText = isNum(st.exp) ? fmt(st.exp, 1) : '--';
                 document.getElementById(`rn-${s.id}`).innerHTML =
                     (st.notes || []).filter(n => n.cls !== 'note-source').map(noteIcon).join('');
             });
@@ -2072,6 +2078,7 @@
                 row('Frequency', on ? num(st.hz, 'Hz', 2) : '-- Hz');
             }
             if (s.kind === 'meter' || isNum(st.imp)) row('Energy Import', num(st.imp, 'kWh', 2));
+            if (s.kind === 'meter' || isNum(st.exp)) row('Energy Export', num(st.exp, 'kWh', 2));
             if (s.kind === 'isolar') {
                 rows.push('<div class="pd-sep"></div>');
                 row('Portal reading time', '--', 'pd-measured');
@@ -2376,7 +2383,7 @@
             selectSource(src.id);
             $('md-sub').textContent = src.info;
             $('md-seen').textContent = 'Loading…';
-            ['md-p', 'md-q', 'md-s', 'md-pf', 'md-hz', 'md-etoday', 'md-imp'].forEach(x => $(x).textContent = '--');
+            ['md-p', 'md-q', 'md-s', 'md-pf', 'md-hz', 'md-etoday', 'md-imp', 'md-exp'].forEach(x => $(x).textContent = '--');
             $('md-phase-body').innerHTML = ''; $('md-missing').textContent = ''; $('md-all-body').innerHTML = '';
             $('md-overlay').hidden = false;
             document.body.classList.add('md-open');
@@ -2463,6 +2470,7 @@
             setTile('md-pf', pf, '', 2);
             setTile('md-hz', raw('freq'), 'Hz');
             setTile('md-imp', isNum(ctrImp) ? ctrImp * eScale(f.kwhImp) : undefined, 'kWh');
+            setTile('md-exp', isNum(ctrExp) ? ctrExp * eScale(f.kwhExp) : undefined, 'kWh');
             const td = MD.today;
             setTile('md-etoday', td ? td.totals.main : undefined, 'kWh');
             $('md-etoday-src').textContent = !td ? '' : td.mainSrc === 'counter' ? 'From the energy counter' : td.mainSrc === 'power' ? 'Calculated from active power' : '';
